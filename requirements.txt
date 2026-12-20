@@ -4,7 +4,7 @@
 Django==5.2.20
 celery[redis]==5.7.0
 django-celery-beat==2.9.0
-python-dateutil==2.9.0.post0
+python-dateutil==4.0.0
 psycopg[binary]==3.3.10
 gunicorn==27.0.1
 uvicorn==0.58.0
