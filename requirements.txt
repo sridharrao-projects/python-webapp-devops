@@ -1,5 +1,11 @@
-celery==4.4.7
-Django==3.2.9
-django-celery-beat==2.1.0
-python-dateutil==2.8.2
-redis==3.5.3
+# Runtime dependencies, pinned to the exact versions we build and deploy.
+# pyproject.toml lists the version ranges the package supports;
+# this file locks what actually goes into the image.
+Django==5.2.20
+celery[redis]==5.7.0
+django-celery-beat==2.9.0
+python-dateutil==2.9.0.post0
+psycopg[binary]==3.3.10
+gunicorn==27.0.1
+uvicorn==0.58.0
+uvicorn-worker==0.4.0

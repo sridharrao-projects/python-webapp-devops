@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=75", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "banking-system"
+dynamic = ["version"]
+description = "Online banking portal built with Django (deposits, withdrawals, statements, interest)"
+readme = "README.md"
+requires-python = ">=3.12"
+license = "MIT"
+license-files = ["LICENSE"]
+dependencies = [
+    "Django>=5.2,<5.3",
+    "celery[redis]>=5.4",
+    "django-celery-beat>=2.7",
+    "python-dateutil>=2.8",
+    "psycopg[binary]>=3.2",
+    "gunicorn>=23",
+    "uvicorn>=0.30",
+    "uvicorn-worker>=0.3",
+]
+
+
+
+[tool.setuptools.dynamic]
+version = { attr = "banking_system.__version__" }
+
+[tool.setuptools.packages.find]
+include = ["banking_system*", "accounts*", "core*", "transactions*"]
+
+[tool.setuptools.package-data]
+core = ["templates/**/*.html"]
+
+[tool.ruff]
+line-length = 100
+extend-exclude = ["*/migrations/*"]
+
+[tool.ruff.lint]
+select = ["E", "F"]
