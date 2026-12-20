@@ -1,101 +1,79 @@
-# Online Banking System V2.0.2
+# Online Banking Portal
 
-This is an Online Banking Concept created using Django Web Framework.
+A Django banking portal packaged, containerised and deployed to an Azure VM with
+GitHub Actions.
 
+The application is the open-source
+[saadmk11/banking-system](https://github.com/saadmk11/banking-system) project
+(MIT licence). Its full commit history is kept in this repository. On top of it
+this repo adds the build, packaging and deployment tooling, plus a few small
+changes needed to run it on current versions of Django and Celery.
 
-## Features
+## Features (from upstream)
 
-* Create Bank Account.
-* Deposit & Withdraw Money
-* Bank Account Type Support (e.g. Current Account, Savings Account)
-* Interest calculation depending on the Bank Account type
-* Transaction report with a date range filter 
-* See balance after every transaction in the Transaction Report
-* Calculate Monthly Interest Using Celery Scheduled tasks
-* More efficient and accurate interest calculation and balance update
-* Ability to add Minimum and Maximum Transaction amount restriction
-* Modern UI with Tailwind CSS
+- Customer registration with Savings / Current account types
+- Deposit and withdraw with minimum and maximum limits
+- Transaction report with a date range filter and running balance
+- Interest calculated on a schedule by Celery beat
+- Django admin for bank staff
 
+## Stack
 
-## Prerequisites
+| Layer | Technology |
+|---|---|
+| Web app (UI rendered in Python) | Django 5.2 templates + Tailwind CSS |
+| App server | Gunicorn with Uvicorn workers (ASGI) |
+| Background jobs | Celery worker + Celery beat |
+| Database | PostgreSQL 16 |
+| Message broker | Redis 7 |
+| Reverse proxy / static files | Nginx |
+| Packaging | `pyproject.toml` + setuptools, built with `python -m build` |
+| Images | Docker, stored in Azure Container Registry (ACR) |
+| Hosting | Azure VM (Ubuntu 24.04), Docker Compose |
+| CI/CD | GitHub Actions (OIDC to Azure, SSH deploy) |
 
-Be sure you have the following installed on your development machine:
+## Repository layout
 
-+ Python >= 3.7
-+ Redis Server
-+ Git
-+ pip
-+ Virtualenv (virtualenvwrapper is recommended)
-
-## Requirements
-
-+ celery==4.4.7
-+ Django==3.2
-+ django-celery-beat==2.0.0
-+ python-dateutil==2.8.1
-+ redis==3.5.3
-
-## Install Redis Server
-
-[Redis Quick Start](https://redis.io/topics/quickstart)
-
-Run Redis server
-```bash
-redis-server
+```
+accounts/ core/ transactions/   Django apps (upstream)
+banking_system/                 Django project: settings, urls, celery, version
+docker/                         container entrypoint and gunicorn config
+nginx/                          Nginx image and site config
+deploy/deploy.sh                release script run on the server
+deploy/vm-cloud-init.sh         first-boot script for the Azure VM
+deploy/azure/                   federated credential for GitHub OIDC
+.github/workflows/              build-deploy pipeline
+docs/                           build and release runbook
+Dockerfile                      application image (wheel install)
+docker-compose.yml              full stack: nginx, web, worker, beat, db, redis
+pyproject.toml                  package metadata (version comes from banking_system/__init__.py)
+requirements.txt                pinned runtime dependencies
+.env.example                    configuration template
 ```
 
-## Project Installation
+## Run it locally
 
-To setup a local development environment:
+Needs Docker Desktop.
 
-Create a virtual environment in which to install Python pip packages. With [virtualenv](https://pypi.python.org/pypi/virtualenv),
-```bash
-virtualenv venv            # create a virtualenv
-source venv/bin/activate   # activate the Python virtualenv 
+```
+cp .env.example .env
+docker compose up -d --build
 ```
 
-or with [virtualenvwrapper](http://virtualenvwrapper.readthedocs.org/en/latest/),
-```bash
-mkvirtualenv -p python3 {{project_name}}   # create and activate environment
-workon {{project_name}}   # reactivate existing environment
+Open http://localhost. Register a customer, deposit, withdraw, then open the
+transaction report.
+
+Create a staff login for `/admin/`:
+
+```
+docker compose exec web django-admin createsuperuser
 ```
 
-Clone GitHub Project,
-```bash
-git@github.com:saadmk11/banking-system.git
+## Documentation
 
-cd banking-system
-```
+The full runbook, from Azure CLI setup to the automated pipeline, is
+in [docs/](docs/README.md).
 
-Install development dependencies,
-```bash
-pip install -r requirements.txt
-```
+## Licence
 
-Migrate Database,
-```bash
-python manage.py migrate
-```
-
-Run the web application locally,
-```bash
-python manage.py runserver # 127.0.0.1:8000
-```
-
-Create Superuser,
-```bash
-python manage.py createsuperuser
-```
-
-Run Celery
-(Different Terminal Window with Virtual Environment Activated)
-```bash
-celery -A banking_system worker -l info
-
-celery -A banking_system beat -l info
-```
-
-## Images:
-![alt text](https://i.imgur.com/FvgmEJL.png)
-#
-![alt text](https://i.imgur.com/aWzj44Y.png)
+MIT. See [LICENSE](LICENSE). Original work copyright Maksudul Haque (saadmk11).
