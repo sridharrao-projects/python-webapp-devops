@@ -1,0 +1,95 @@
+# Banking portal stack.
+#
+# Laptop (build from source):   docker compose up -d --build
+# Server (images from ACR):     deploy/deploy.sh <image-tag>
+#
+# All settings come from .env (copy .env.example).
+
+name: banking
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+x-app: &app
+  build:
+    context: .
+  image: ${REGISTRY:-banking}/banking-web:${IMAGE_TAG:-latest}
+  env_file: .env
+  restart: unless-stopped
+  logging: *logging
+
+services:
+  db:
+    image: postgres:16-alpine
+    env_file: .env
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    restart: unless-stopped
+    logging: *logging
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    logging: *logging
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+
+  web:
+    <<: *app
+    command: ["web"]
+    volumes:
+      - static:/app/staticfiles
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/', timeout=4)"]
+      interval: 15s
+      timeout: 5s
+      start_period: 30s
+      retries: 5
+
+  worker:
+    <<: *app
+    command: ["worker"]
+    depends_on:
+      web:
+        condition: service_healthy
+
+  beat:
+    <<: *app
+    command: ["beat"]
+    depends_on:
+      web:
+        condition: service_healthy
+
+  nginx:
+    build:
+      context: ./nginx
+    image: ${REGISTRY:-banking}/banking-nginx:${IMAGE_TAG:-latest}
+    ports:
+      - "${HTTP_PORT:-80}:80"
+    volumes:
+      - static:/var/www/static:ro
+    restart: unless-stopped
+    logging: *logging
+    depends_on:
+      web:
+        condition: service_healthy
+
+volumes:
+  pgdata:
+  static:

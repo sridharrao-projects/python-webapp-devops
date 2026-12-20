@@ -1,0 +1,15 @@
+.git
+.github
+.venv
+**/__pycache__
+*.pyc
+*.egg-info
+build
+dist
+staticfiles
+db.sqlite3
+docs
+environments
+deploy
+nginx
+*.pem

@@ -118,3 +118,9 @@ ENV/
 
 # mypy
 .mypy_cache/
+
+# local tooling
+.venv/
+*.pem
+
+
