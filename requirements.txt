@@ -1,7 +1,7 @@
 # Runtime dependencies, pinned to the exact versions we build and deploy.
 # pyproject.toml lists the version ranges the package supports;
 # this file locks what actually goes into the image.
-Django==5.2.20
+Django==6.1.4
 celery[redis]==5.7.0
 django-celery-beat==2.9.0
 python-dateutil==2.9.0.post0
